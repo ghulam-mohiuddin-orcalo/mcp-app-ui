@@ -3,18 +3,21 @@
 import { useState, useRef, useEffect, FormEvent } from 'react';
 import { useMcpChat } from '@/lib/hooks/useMcpChat';
 import { useConversations } from '@/lib/hooks/useConversations';
+import { AgentSelector } from '@/app/components/mcp/AgentSelector';
 import type { AgentType, Message } from '@/types';
 
 interface ChatInterfaceProps {
   readonly selectedAgent: AgentType;
   readonly conversationId?: string;
   readonly onConversationUpdate?: (conversationId: string) => void;
+  readonly onAgentSelect?: (agent: AgentType) => void;
 }
 
 export function ChatInterface({
   selectedAgent,
   conversationId,
   onConversationUpdate,
+  onAgentSelect,
 }: ChatInterfaceProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -29,15 +32,20 @@ export function ChatInterface({
     try {
       const conversation = await getConversation(id);
       // Convert string timestamps to Date objects if needed
-      const normalizedMessages = conversation.messages.map((msg) => ({
-        ...msg,
-        timestamp:
-          msg.timestamp instanceof Date
-            ? msg.timestamp
-            : msg.timestamp
-              ? new Date(msg.timestamp)
-              : new Date(),
-      }));
+      const normalizedMessages = conversation.messages.map((msg) => {
+        let timestamp: Date;
+        if (msg.timestamp instanceof Date) {
+          timestamp = msg.timestamp;
+        } else if (msg.timestamp) {
+          timestamp = new Date(msg.timestamp);
+        } else {
+          timestamp = new Date();
+        }
+        return {
+          ...msg,
+          timestamp,
+        };
+      });
       setMessages(normalizedMessages);
       setCurrentConversationId(id);
     } catch (err) {
@@ -107,23 +115,20 @@ export function ChatInterface({
   };
 
   return (
-    <div className="flex h-full flex-col bg-white dark:bg-gray-900">
-      {/* Messages - Claude AI style with centered max-width */}
+    <div className="flex h-full flex-col" style={{ backgroundColor: 'var(--main-bg)' }}>
+      {/* Messages - Centered layout matching attachment */}
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl px-4 py-8">
           {messages.length === 0 ? (
             <div className="flex h-full min-h-[60vh] items-center justify-center">
               <div className="text-center">
-                <h2 className="mb-2 text-2xl font-semibold text-gray-900 dark:text-gray-100">
-                  How can I help you today?
-                </h2>
-                <p className="text-gray-500 dark:text-gray-400">
-                  Start a conversation with {selectedAgent}
-                </p>
+                <h1 className="mb-4 text-3xl font-bold" style={{ color: 'var(--foreground)' }}>
+                  MCP-UI Playground
+                </h1>
               </div>
             </div>
           ) : (
-            <div className="space-y-6">
+            <div className="space-y-4">
               {messages.map((message, index) => {
                 // Generate a unique key handling both Date objects and strings
                 let timestampKey: number;
@@ -138,33 +143,64 @@ export function ChatInterface({
                 return (
                   <div
                     key={`${timestampKey}-${message.role}-${index}`}
-                    className={`flex gap-4 ${message.role === 'user' ? 'justify-end' : 'justify-start'
+                    className={`flex gap-3 ${message.role === 'user' ? 'justify-end' : 'justify-start'
                       }`}
                   >
                     {message.role === 'assistant' && (
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-orange-600 text-sm font-semibold text-white">
+                      <div
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
+                        style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}
+                      >
                         AI
                       </div>
                     )}
                     <div
-                      className={`max-w-[85%] ${message.role === 'user' ? 'order-2' : ''
-                        }`}
+                      className={`max-w-[85%] ${message.role === 'user' ? 'order-2' : ''}`}
                     >
-                      <div
-                        className={`rounded-2xl px-4 py-3 ${message.role === 'user'
-                          ? 'bg-[#2563eb] text-white'
-                          : message.content.startsWith('Error:')
-                            ? 'bg-red-50 text-red-900 border border-red-200'
-                            : 'bg-gray-50 text-gray-900'
-                          }`}
-                      >
-                        <p className="whitespace-pre-wrap leading-relaxed">
-                          {message.content}
-                        </p>
-                      </div>
+                      {(() => {
+                        const baseStyle: React.CSSProperties = {
+                          borderRadius: '0.5rem',
+                          padding: '0.625rem 1rem',
+                        };
+
+                        let roleStyle: React.CSSProperties;
+                        if (message.role === 'user') {
+                          roleStyle = {
+                            backgroundColor: 'var(--primary)',
+                            color: 'var(--primary-foreground)',
+                          };
+                        } else if (message.content.startsWith('Error:')) {
+                          roleStyle = {
+                            backgroundColor: 'rgba(245, 101, 101, 0.1)',
+                            color: 'var(--destructive)',
+                            border: '1px solid rgba(245, 101, 101, 0.2)',
+                          };
+                        } else {
+                          roleStyle = {
+                            backgroundColor: 'var(--muted)',
+                            color: 'var(--foreground)',
+                          };
+                        }
+
+                        const messageStyle: React.CSSProperties = {
+                          ...baseStyle,
+                          ...roleStyle,
+                        };
+
+                        return (
+                          <div style={messageStyle}>
+                            <p className="whitespace-pre-wrap text-sm leading-relaxed">
+                              {message.content}
+                            </p>
+                          </div>
+                        );
+                      })()}
                     </div>
                     {message.role === 'user' && (
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-200 text-sm font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-300">
+                      <div
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-medium"
+                        style={{ backgroundColor: 'var(--muted)', color: 'var(--muted-foreground)' }}
+                      >
                         You
                       </div>
                     )}
@@ -172,15 +208,30 @@ export function ChatInterface({
                 );
               })}
               {loading && (
-                <div className="flex gap-4">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-orange-600 text-sm font-semibold text-white">
+                <div className="flex gap-3">
+                  <div
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
+                    style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}
+                  >
                     AI
                   </div>
-                  <div className="max-w-[85%] rounded-2xl bg-gray-50 px-4 py-3 dark:bg-gray-800">
-                    <div className="flex items-center gap-1">
-                      <div className="h-2 w-2 animate-bounce rounded-full bg-gray-400 dark:bg-gray-500 [animation-delay:-0.3s]"></div>
-                      <div className="h-2 w-2 animate-bounce rounded-full bg-gray-400 dark:bg-gray-500 [animation-delay:-0.15s]"></div>
-                      <div className="h-2 w-2 animate-bounce rounded-full bg-gray-400 dark:bg-gray-500"></div>
+                  <div
+                    className="max-w-[85%] rounded-lg px-4 py-2.5"
+                    style={{ backgroundColor: 'var(--muted)' }}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <div
+                        className="h-2 w-2 animate-bounce rounded-full [animation-delay:-0.3s]"
+                        style={{ backgroundColor: 'var(--muted-foreground)' }}
+                      ></div>
+                      <div
+                        className="h-2 w-2 animate-bounce rounded-full [animation-delay:-0.15s]"
+                        style={{ backgroundColor: 'var(--muted-foreground)' }}
+                      ></div>
+                      <div
+                        className="h-2 w-2 animate-bounce rounded-full"
+                        style={{ backgroundColor: 'var(--muted-foreground)' }}
+                      ></div>
                     </div>
                   </div>
                 </div>
@@ -191,65 +242,86 @@ export function ChatInterface({
         </div>
       </div>
 
-      {/* Input - Claude AI style */}
-      <div className="border-t border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+      {/* Input - Matching attachment design */}
+      <div className="pb-6">
         {error && (
-          <div className="mx-auto max-w-3xl px-4 pt-4">
-            <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 dark:bg-red-900/20 dark:border-red-800">
-              <p className="text-sm text-red-800 dark:text-red-300">{error}</p>
+          <div className="mx-auto max-w-3xl px-4 pt-3 pb-2">
+            <div className="rounded-md px-4 py-2.5" style={{ backgroundColor: 'var(--destructive)', color: 'var(--destructive-foreground)' }}>
+              <p className="text-sm">{error}</p>
             </div>
           </div>
         )}
-        <form onSubmit={handleSubmit} className="mx-auto max-w-3xl px-4 py-4">
-          <div className="relative flex items-end gap-3 rounded-2xl border border-gray-300 bg-white px-4 py-3 shadow-sm transition-shadow focus-within:border-gray-400 focus-within:shadow-md dark:border-gray-700 dark:bg-gray-800 dark:focus-within:border-gray-600">
-            <textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Message..."
-              disabled={loading}
-              rows={1}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  const form = e.currentTarget.closest('form');
-                  if (form) {
-                    form.requestSubmit();
+        <form onSubmit={handleSubmit} className="mx-auto max-w-3xl px-4">
+          <div className="relative rounded-lg" style={{ backgroundColor: 'var(--muted)', border: '1px solid var(--border)' }}>
+            <div className="px-4 pt-3">
+              <textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Send a message..."
+                disabled={loading}
+                rows={1}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    const form = e.currentTarget.closest('form');
+                    if (form) {
+                      form.requestSubmit();
+                    }
                   }
-                }
-              }}
-              className="max-h-32 flex-1 resize-none border-0 bg-transparent text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-0 disabled:opacity-50 dark:text-gray-100 dark:placeholder:text-gray-500"
-              style={{
-                height: 'auto',
-                minHeight: '24px',
-              }}
-              onInput={(e) => {
-                const target = e.target as HTMLTextAreaElement;
-                target.style.height = 'auto';
-                target.style.height = `${Math.min(target.scrollHeight, 128)}px`;
-              }}
-            />
-            <button
-              type="submit"
-              disabled={loading || !input.trim()}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2563eb] text-white transition-colors hover:bg-[#1d4ed8] disabled:opacity-50 disabled:cursor-not-allowed"
-              aria-label="Send message"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M.5 1.163l1.5 1.5L.5 4.163M.5 1.163l15 5-15 5M.5 1.163v3L11 8 .5 9.837v3L15 8"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+                }}
+                className="w-full resize-none border-0 bg-transparent focus:outline-none focus:ring-0 disabled:opacity-50 text-sm"
+                style={{
+                  color: 'var(--foreground)',
+                  minHeight: '24px',
+                  height: 'auto',
+                }}
+                onInput={(e) => {
+                  const target = e.target as HTMLTextAreaElement;
+                  target.style.height = 'auto';
+                  target.style.height = `${Math.min(target.scrollHeight, 128)}px`;
+                }}
+              />
+            </div>
+            <div className="px-4 pb-3 border-t" style={{ borderColor: 'var(--border)' }}>
+              <div className="flex items-center justify-between pt-2">
+                <AgentSelector
+                  selectedAgent={selectedAgent}
+                  onAgentSelect={onAgentSelect}
                 />
-              </svg>
-            </button>
+                <button
+                  type="submit"
+                  disabled={loading || !input.trim()}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  style={{ backgroundColor: 'var(--muted)' }}
+                  onMouseEnter={(e) => {
+                    if (!e.currentTarget.disabled) {
+                      e.currentTarget.style.backgroundColor = 'var(--accent)';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = 'var(--muted)';
+                  }}
+                  aria-label="Send message"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    style={{ color: 'var(--foreground)' }}
+                  >
+                    <path
+                      d="M8 2L8 14M2 8L14 8"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
           </div>
         </form>
       </div>

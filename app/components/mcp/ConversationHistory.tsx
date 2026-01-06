@@ -52,7 +52,7 @@ export function ConversationHistory({
   if (loading) {
     return (
       <div className="p-4">
-        <p className="text-sm text-gray-500 dark:text-gray-400">Loading...</p>
+        <p className="text-sm text-muted-foreground">Loading...</p>
       </div>
     );
   }
@@ -60,33 +60,46 @@ export function ConversationHistory({
   if (error) {
     return (
       <div className="p-4">
-        <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+        <p className="text-sm text-destructive">{error}</p>
       </div>
     );
   }
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex-1 overflow-y-auto">
-        <div className="space-y-1 p-2">
-          {conversations.length === 0 ? (
-            <div className="px-3 py-8 text-center">
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                No conversations yet
-              </p>
-              <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
-                Start a new conversation to begin
-              </p>
-            </div>
-          ) : (
-            conversations.map((conversation) => (
+      <div className="flex-1 overflow-y-auto px-2 py-2">
+        {conversations.length === 0 ? (
+          <div className="px-3 py-8 text-center">
+            <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>
+              No conversations yet
+            </p>
+            <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>
+              Start a new conversation to begin
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-1">
+            {conversations.map((conversation) => (
               <button
                 key={conversation._id}
                 onClick={() => onSelectConversation?.(conversation)}
-                className={`group w-full rounded-lg px-3 py-2.5 text-left transition-colors ${selectedConversationId === conversation._id
-                  ? 'bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-100'
-                  : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800'
-                  }`}
+                className="group w-full rounded-md px-3 py-2 text-left transition-colors"
+                style={{
+                  backgroundColor: selectedConversationId === conversation._id ? 'var(--accent)' : 'transparent',
+                  color: 'var(--foreground)',
+                }}
+                onMouseEnter={(e) => {
+                  if (selectedConversationId !== conversation._id) {
+                    e.currentTarget.style.backgroundColor = 'var(--accent)';
+                    e.currentTarget.style.opacity = '0.7';
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (selectedConversationId !== conversation._id) {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                    e.currentTarget.style.opacity = '1';
+                  }
+                }}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
@@ -95,18 +108,18 @@ export function ConversationHistory({
                         {conversation.agentType}
                       </span>
                     </div>
-                    <p className="mt-1 line-clamp-2 text-xs text-gray-500 dark:text-gray-400">
+                    <p className="mt-1 line-clamp-2 text-xs" style={{ color: 'var(--muted-foreground)' }}>
                       {getPreview(conversation)}
                     </p>
                   </div>
-                  <span className="shrink-0 text-xs text-gray-400 dark:text-gray-500">
+                  <span className="shrink-0 text-xs" style={{ color: 'var(--muted-foreground)' }}>
                     {formatDate(conversation.createdAt)}
                   </span>
                 </div>
               </button>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

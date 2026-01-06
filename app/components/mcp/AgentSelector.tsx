@@ -53,15 +53,15 @@ export function AgentSelector({
   if (loading) {
     return (
       <div className="flex items-center justify-center p-2">
-        <p className="text-sm text-gray-500 dark:text-gray-400">Loading...</p>
+        <p className="text-sm text-muted-foreground">Loading...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="rounded-md bg-red-50 p-2 dark:bg-red-900/20">
-        <p className="text-xs text-red-800 dark:text-red-300">{error}</p>
+      <div className="rounded-md bg-destructive/10 p-2">
+        <p className="text-xs text-destructive">{error}</p>
       </div>
     );
   }
@@ -70,9 +70,13 @@ export function AgentSelector({
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+        className="flex items-center gap-2 text-sm font-medium transition-colors"
+        style={{ color: 'var(--foreground)' }}
       >
-        <span className="font-medium">
+        <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+        </svg>
+        <span>
           {selectedAgentData?.name || 'Select Agent'}
         </span>
         <svg
@@ -103,19 +107,23 @@ export function AgentSelector({
             }}
             aria-label="Close dropdown"
           />
-          <div className="absolute left-0 top-full z-20 mt-1 w-56 rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
+          <div className="absolute right-0 bottom-full z-20 mb-1 w-56 rounded-md shadow-lg max-h-64 overflow-y-auto" style={{ backgroundColor: 'var(--muted)', border: '1px solid var(--border)' }}>
             <div className="p-1">
               {agents.map((agent) => (
                 <button
                   key={agent.id}
                   onClick={() => handleSelect(agent.id as AgentType)}
-                  className={`w-full rounded-md px-3 py-2 text-left text-sm transition-colors ${selectedAgent === agent.id
-                    ? 'bg-gray-100 text-gray-900 dark:bg-gray-700 dark:text-gray-100'
-                    : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700'
+                  className={`w-full rounded-sm px-3 py-2 text-left text-sm transition-colors ${selectedAgent === agent.id
+                    ? 'opacity-100'
+                    : 'opacity-70 hover:opacity-100'
                     }`}
+                  style={{
+                    backgroundColor: selectedAgent === agent.id ? 'var(--accent)' : 'transparent',
+                    color: 'var(--foreground)',
+                  }}
                 >
                   <div className="font-medium">{agent.name}</div>
-                  <div className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                  <div className="mt-0.5 text-xs" style={{ color: 'var(--muted-foreground)' }}>
                     {agent.description}
                   </div>
                 </button>
